@@ -32,14 +32,20 @@ struct TimerScreen: View {
                     let finished = store.timerIsFinished(at: now)
                     let total = active ? store.timer.duration : TimeInterval(minutes * 60)
                     let remaining = active ? store.timerRemaining(at: now) : total
+                    let icon = TimerIcon.match(active ? store.timer.label : label)
 
                     VStack(spacing: 28) {
                         ZStack {
                             Ring(progress: total > 0 ? remaining / total : 0,
-                                 color: finished ? .pink : .teal)
+                                 color: finished ? .pink : icon.color)
                             VStack(spacing: 6) {
+                                Image(systemName: icon.symbol)
+                                    .font(.system(size: 60, weight: .semibold))
+                                    .symbolRenderingMode(.hierarchical)
+                                    .foregroundStyle(finished ? Color.pink : icon.color)
+                                    .accessibilityHidden(true)
                                 Text(finished ? "Time's up!" : formatClock(remaining))
-                                    .font(.system(size: 64, weight: .bold, design: .rounded))
+                                    .font(.system(size: 56, weight: .bold, design: .rounded))
                                     .monospacedDigit()
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.4)
