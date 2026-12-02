@@ -22,3 +22,17 @@ A shareable countdown timer and stopwatch for iPad and iPhone, built as a Swift 
 
 - Countdown: `#t-<end epoch seconds>-<duration seconds>-<label-words>`
 - Stopwatch: `#s-<start epoch seconds>-<label-words>`
+
+# Family Timer for Xcode (family sync, Live Activities, Apple Watch)
+
+`FamilyTimerXcode/` is the family version of the app. It must be built in Xcode on a Mac.
+
+- **Shared family timer:** one timer per family, kept in the app's public iCloud database and
+  found by a six-character family code. Anyone in the family can start, pause, resume or stop it.
+- **Alerts on every phone and watch:** iCloud sends "Dad started Bath time · 10 min" to everyone,
+  and each phone sets its own "Time's up!" alert.
+- **Live Activity:** the countdown on the Lock Screen, in the Dynamic Island and in the Apple Watch
+  Smart Stack, where the picture fills the tile with the countdown over it in bold white.
+
+Folders: `App/` (app target only), `Widget/` (widget extension only), `Shared/` (both targets).
+Step-by-step setup: `web/setup-guide.html`.

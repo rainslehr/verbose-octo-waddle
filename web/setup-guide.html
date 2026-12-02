@@ -1,0 +1,181 @@
+<title>Family Timer Setup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a parent and a 10-year-old following steps together on a Mac
+   IDEA a mission checklist: parts to finish, each step ticked off, progress bar filling
+   PICTURE the progress track across the top: ten stations that fill as steps are ticked
+   COLOUR white ground, deep ink, teal for progress and ticks, amber for "watch out" notes
+   TYPE Fredoka for headings and numbers, Inter for step text
+   LAYOUT one readable column; progress track sticky on top; same on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111416);--ink:light-dark(#13201f,#e9f3f1);--soft:light-dark(#566664,#9fb3b0);--line:light-dark(#dfe7e6,#26302f);--panel:light-dark(#f3f8f7,#182120);--teal:light-dark(#0b8a7d,#3cc9b8);--on:light-dark(#fff,#062a26);--amber:light-dark(#fff4d6,#3a2f12);--amberInk:light-dark(#6b4b00,#ffd98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:32px 8px}
+h1{font:700 clamp(32px,6vw,46px)/1.05 Fredoka,system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+.lead{margin:0;color:var(--soft);max-width:40em}
+.track{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:2;padding-block:12px;border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:3}
+.bar{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.bar a{display:block;height:10px;border-radius:5px;background:var(--line)}
+.bar a.done{background:var(--teal)}
+.count{display:flex;justify-content:space-between;font:600 15px Fredoka,system-ui,sans-serif;color:var(--soft);margin-top:6px}
+section.part{padding-block:26px 6px;border-bottom:1px solid var(--line)}
+h2{font:600 26px/1.15 Fredoka,system-ui,sans-serif;margin:0 0 4px;display:flex;gap:12px;align-items:center}
+h2 .n{flex:none;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--teal);color:var(--on);font-size:18px}
+.who{margin:0 0 12px 48px;color:var(--soft);font-size:15px}
+ol.steps{list-style:none;margin:0;padding:0}
+ol.steps li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px dashed var(--line)}
+ol.steps li:first-child{border-top:0}
+input[type=checkbox]{width:24px;height:24px;margin:2px 0 0;accent-color:var(--teal);cursor:pointer}
+li.checked .txt{color:var(--soft)}
+.txt b{color:var(--ink)}
+code{font:14px/1.4 ui-monospace,Menlo,monospace;background:var(--panel);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.note{background:var(--amber);color:var(--amberInk);border-radius:10px;padding:10px 14px;margin:10px 0 0 48px;font-size:15px}
+.note b{color:inherit}
+a{color:var(--teal)}
+.big{display:inline-block;margin-top:6px;font:600 16px Fredoka,system-ui,sans-serif;background:var(--teal);color:var(--on);text-decoration:none;padding:10px 18px;border-radius:10px;min-height:44px}
+footer{padding-block:28px 60px;color:var(--soft);font-size:15px}
+.reset{font:inherit;background:none;border:1px solid var(--line);color:var(--soft);border-radius:8px;padding:8px 14px;cursor:pointer}
+@media(max-width:600px){.who,.note{margin-left:0}}
+</style>
+
+<header class="wrap">
+  <h1>Family Timer setup</h1>
+  <p class="lead">Build the family version of the app on the Mac and put it on all three iPhones, so everyone's phone and watch shows the same countdown. Plan about an hour and a half. Tick each step as you go; your ticks are saved in this browser.</p>
+</header>
+
+<div class="track"><div class="wrap">
+  <div class="bar" id="bar"></div>
+  <div class="count"><span id="countText">0 of 0 steps</span><span id="partText">Part 1</span></div>
+</div></div>
+
+<main class="wrap" id="parts"></main>
+
+<footer class="wrap">
+  <p>Stuck? Take a screenshot of what Xcode shows (red errors are listed under the ⚠︎ icon at the top of the left sidebar) and send it to Claude.</p>
+  <button class="reset" id="reset" type="button">Clear all ticks</button>
+</footer>
+
+<script>
+{
+  const ZIP = 'https://github.com/rainslehr/verbose-octo-waddle/archive/refs/heads/claude/festive-mendel-8iruaw.zip';
+  const PARTS = [
+    { t: 'Get the Mac ready', who: 'About 20 minutes, mostly waiting for Xcode to download.', s: [
+      'On the Mac, open the <b>App Store</b>, search for <b>Xcode</b> and install or update it. It\'s big, so this takes a while.',
+      'Open Xcode. If it asks to install extra components or platforms, include <b>iOS</b> and let it finish.',
+      'In Xcode, open <b>Xcode → Settings → Accounts</b>, click <b>+</b>, choose <b>Apple Account</b> and sign in with <b>the account that has the developer membership</b> (yours).',
+      'Download the code: <br><a class="big" href="' + ZIP + '">Download the code (zip)</a><br>Double-click the zip in Downloads. Inside is a folder called <code>FamilyTimerXcode</code> with three folders: <code>App</code>, <code>Shared</code> and <code>Widget</code>.'
+    ]},
+    { t: 'Make a new project', who: 'Your son can drive from here. Read each step out loud together.', s: [
+      'In Xcode choose <b>File → New → Project…</b>, pick <b>iOS</b> at the top, then <b>App</b>, and click <b>Next</b>.',
+      'Fill in: Product Name <code>FamilyTimer</code>. Team <b>Robin Lehr</b>. Organization Identifier <code>com.lehrfamily</code> (any lowercase name works, but write down what you use). Interface <b>SwiftUI</b>, Language <b>Swift</b>, Testing System <b>None</b>, Storage <b>None</b>.',
+      'Look at the <b>Bundle Identifier</b> shown under it, e.g. <code>com.lehrfamily.FamilyTimer</code>. Write it down, you\'ll need it in Part 3.',
+      'Click <b>Next</b>, choose the <b>Desktop</b>, and click <b>Create</b>.'
+    ]},
+    { t: 'Turn on iCloud, alerts and Live Activities', who: 'All in the project settings.', s: [
+      'In the left sidebar click the blue <b>FamilyTimer</b> icon at the very top. In the middle, under <b>TARGETS</b>, click <b>FamilyTimer</b>.',
+      '<b>General</b> tab: set <b>Minimum Deployments</b> to <b>iOS 18.0</b>.',
+      '<b>Build Settings</b> tab: type <code>Swift Language Version</code> in the search box and set it to <b>Swift 5</b>. Then search <code>Default Actor Isolation</code> and set it to <b>nonisolated</b>. (If that second one doesn\'t exist in your Xcode, skip it.)',
+      '<b>Signing &amp; Capabilities</b> tab: click <b>+ Capability</b>, double-click <b>iCloud</b>. Tick <b>CloudKit</b>. Under Containers click <b>+</b> and type <code>iCloud.</code> followed by your bundle identifier, e.g. <code>iCloud.com.lehrfamily.FamilyTimer</code>. Make sure it\'s ticked.',
+      'Click <b>+ Capability</b> again and add <b>Push Notifications</b>.',
+      '<b>+ Capability</b> → <b>Background Modes</b>. Tick <b>Remote notifications</b>.',
+      '<b>+ Capability</b> → <b>Time Sensitive Notifications</b>. This lets the "Time\'s up!" alert get through Focus modes.',
+      '<b>Info</b> tab: hover over any row in the list and click the small <b>+</b>. Type <code>Supports Live Activities</code>, press Return, and set the value to <b>YES</b>.'
+    ]},
+    { t: 'Add the Live Activity', who: 'This is the piece that shows on the Lock Screen and the watch.', s: [
+      '<b>File → New → Target…</b>, pick <b>iOS</b>, choose <b>Widget Extension</b>, click <b>Next</b>.',
+      'Product Name <code>FamilyTimerWidget</code>. Tick <b>Include Live Activity</b>. Untick <b>Include Configuration App Intent</b> and <b>Include Control</b> if you see them. Click <b>Finish</b>, then <b>Activate</b>.',
+      'Under <b>TARGETS</b> click <b>FamilyTimerWidget</b>. Set <b>Minimum Deployments</b> to <b>iOS 18.0</b>, and in <b>Build Settings</b> make the same two changes as before: Swift 5 and nonisolated.'
+    ]},
+    { t: 'Swap in the Family Timer code', who: 'Xcode made some starter files. Replace them with ours.', s: [
+      'In the left sidebar, open the <b>FamilyTimer</b> folder. Select <code>ContentView.swift</code> and <code>FamilyTimerApp.swift</code>, press <b>Delete</b>, and choose <b>Move to Trash</b>.',
+      'Open the <b>FamilyTimerWidget</b> folder and delete every file ending in <code>.swift</code> the same way. Keep <code>Assets</code> and <code>Info.plist</code>.',
+      'In Finder, open <code>FamilyTimerXcode/App</code>, select all the files, and drag them onto the <b>FamilyTimer</b> folder in Xcode\'s sidebar. In the box that appears, choose <b>Copy</b> and tick only the <b>FamilyTimer</b> target. Click <b>Finish</b>.',
+      'Drag everything in <code>FamilyTimerXcode/Widget</code> onto the <b>FamilyTimerWidget</b> folder. Tick only the <b>FamilyTimerWidget</b> target.',
+      'Drag the whole <code>Shared</code> folder onto the blue <b>FamilyTimer</b> icon at the top of the sidebar. This time tick <b>both</b> targets.',
+      'Press <b>⌘B</b> to build. It should say <b>Build Succeeded</b>. If you see red errors, screenshot them and send them to Claude.'
+    ]},
+    { t: 'Put it on the first iPhone', who: 'Start with your phone, since you\'ll create the family.', s: [
+      'Plug the iPhone into the Mac with a cable and unlock it. If the phone asks, tap <b>Trust</b>.',
+      'At the top of Xcode, make sure the scheme says <b>FamilyTimer</b> (not FamilyTimerWidget), then click the device name next to it and pick the iPhone.',
+      'Press <b>▶</b> (or <b>⌘R</b>). If the phone asks to turn on <b>Developer Mode</b>, go to <b>Settings → Privacy &amp; Security → Developer Mode</b>, turn it on and let the phone restart, then press ▶ again.',
+      'When the app opens, tap <b>Allow</b> for notifications. Go to the <b>Family</b> tab, type the name your family calls you and tap <b>Create a family</b>.'
+    ],
+    note: '<b>Expect an error the first time.</b> It may say a field isn\'t "queryable" or that you don\'t have permission. That\'s normal: iCloud needs the one-time setup in Part 7 first. Do Part 7, then come back and tap <b>Create a family</b> again.' },
+    { t: 'One-time iCloud setup', who: 'On the Mac, in a web browser.', s: [
+      'Go to <a href="https://icloud.developer.apple.com">icloud.developer.apple.com</a> and sign in with the developer account. Open <b>CloudKit Database</b> and choose your container, e.g. <code>iCloud.com.lehrfamily.FamilyTimer</code>. Make sure <b>Development</b> is selected.',
+      'Click <b>Indexes</b> (under Schema). Choose the <b>FamilyTimer</b> record type, click <b>Add Basic Index</b>, pick the field <code>familyCode</code> with type <b>Queryable</b>, and click <b>Save Changes</b>.',
+      'Click <b>Security Roles</b>, choose <b>Authenticated</b>, find <b>FamilyTimer</b> and tick <b>Write</b> (so everyone can change timers someone else created). Click <b>Save</b>.',
+      'Back on your iPhone, tap <b>Create a family</b> again. You should now see a six-character <b>family code</b>.'
+    ],
+    note: 'Don\'t see a FamilyTimer record type? Tap Create a family once on the phone first. That\'s what makes iCloud create it.' },
+    { t: 'Add Dad\'s and Quinlan\'s iPhones', who: 'Same as Part 6, one phone at a time.', s: [
+      'Plug in Dad\'s iPhone, pick it next to the scheme, press <b>▶</b>. Turn on Developer Mode if asked.',
+      'On Dad\'s phone: allow notifications, open <b>Family</b>, type <code>Dad</code>, enter the family code and tap <b>Join</b>.',
+      'Repeat for Quinlan\'s iPhone with the name <code>Quinlan</code>.'
+    ]},
+    { t: 'Turn on the watches', who: 'Each watch shows the countdown from its paired iPhone.', s: [
+      'On each iPhone, open <b>Settings → Family Timer</b> and make sure <b>Live Activities</b> and <b>Notifications</b> are on.',
+      'Open the <b>Watch</b> app on each iPhone and look for <b>Smart Stack</b> settings. Make sure <b>Live Activities</b> are turned on there.'
+    ]},
+    { t: 'Test it together', who: 'The fun part.', s: [
+      'On Dad\'s phone, start a <b>2 minute</b> timer called <code>Leave for school</code>.',
+      'Your phone, Quinlan\'s phone and both of your watches should get an alert: "Dad started Leave for school · 2 min".',
+      'Open the app once on each phone. The countdown appears on the Lock Screen, and turning the watch\'s Digital Crown shows the car picture with the countdown over it.',
+      'Wait for zero. Every phone and watch should say <b>Time\'s up!</b>'
+    ],
+    note: '<b>Good to know:</b> the Lock Screen and watch countdown only appears on a phone after the app has been opened once for that timer. That\'s an iOS rule. The start and "Time\'s up!" alerts still come through. Don\'t swipe the app away in the app switcher, because iOS then stops waking it for updates. Apps installed from Xcode keep working for a year. After that, plug each phone in and press ▶ again.' }
+  ];
+
+  const KEY = 'family-timer-setup-ticks';
+  let ticks = {};
+  try { ticks = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { ticks = {}; }
+  const store = () => { try { localStorage.setItem(KEY, JSON.stringify(ticks)); } catch (e) {} };
+
+  const root = document.getElementById('parts');
+  root.innerHTML = PARTS.map((p, i) => `
+    <section class="part" id="part-${i + 1}">
+      <h2><span class="n">${i + 1}</span>${p.t}</h2>
+      <p class="who">${p.who}</p>
+      <ol class="steps">${p.s.map((s, j) => `
+        <li data-k="${i}-${j}"><input type="checkbox" id="s${i}-${j}" aria-label="Done: Part ${i + 1} step ${j + 1}"><label class="txt" for="s${i}-${j}">${s}</label></li>`).join('')}
+      </ol>
+      ${p.note ? `<p class="note">${p.note}</p>` : ''}
+    </section>`).join('');
+
+  const bar = document.getElementById('bar');
+  bar.innerHTML = PARTS.map((p, i) => `<a href="#part-${i + 1}" title="Part ${i + 1}: ${p.t}" aria-label="Part ${i + 1}"></a>`).join('');
+
+  function render() {
+    let done = 0, total = 0, current = 0;
+    PARTS.forEach((p, i) => {
+      let partDone = 0;
+      p.s.forEach((_, j) => {
+        const k = `${i}-${j}`, on = !!ticks[k];
+        total++; if (on) { done++; partDone++; }
+        const li = root.querySelector(`li[data-k="${k}"]`);
+        li.classList.toggle('checked', on);
+        li.querySelector('input').checked = on;
+      });
+      const complete = partDone === p.s.length;
+      bar.children[i].classList.toggle('done', complete);
+      if (!complete && current === 0) current = i + 1;
+    });
+    document.getElementById('countText').textContent = `${done} of ${total} steps`;
+    document.getElementById('partText').textContent = current ? `Up next: Part ${current}` : 'All done!';
+  }
+
+  root.addEventListener('change', e => {
+    const li = e.target.closest('li[data-k]');
+    if (!li) return;
+    ticks[li.dataset.k] = e.target.checked;
+    store(); render();
+  });
+  document.getElementById('reset').addEventListener('click', () => { ticks = {}; store(); render(); });
+  render();
+}
+</script>

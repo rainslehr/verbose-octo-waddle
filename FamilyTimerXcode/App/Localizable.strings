@@ -1,0 +1,3 @@
+/* Text of the alert iCloud shows when someone changes the family timer.
+   %@ is replaced with a message like "Mom started Bath time · 10 min". */
+"TIMER_UPDATE" = "%@";
