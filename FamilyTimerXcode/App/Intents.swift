@@ -6,11 +6,13 @@ import Foundation
 enum TimerIntentError: Error, CustomLocalizedStringResourceConvertible {
     case noTimer
     case noStopwatch
+    case watchOnly
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .noTimer: return "No timer is running."
         case .noStopwatch: return "The stopwatch isn't running."
+        case .watchOnly: return "This device can only watch the family timer, not change it."
         }
     }
 }
@@ -32,6 +34,7 @@ struct StartTimerIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<URL> & ProvidesDialog {
         let store = TimerStore.shared
+        guard store.canControl else { throw TimerIntentError.watchOnly }
         store.startTimer(duration: TimeInterval(minutes * 60), label: label)
         await store.lastPublish?.value   // make sure the family gets it before the shortcut ends
         guard let url = store.timerShareURL else { throw TimerIntentError.noTimer }
@@ -45,6 +48,7 @@ struct PauseTimerIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         guard TimerStore.shared.timerIsRunning else { throw TimerIntentError.noTimer }
+        guard TimerStore.shared.canControl else { throw TimerIntentError.watchOnly }
         TimerStore.shared.pauseTimer()
         await TimerStore.shared.lastPublish?.value
         return .result()
@@ -58,6 +62,7 @@ struct ResumeTimerIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<URL> {
         let store = TimerStore.shared
+        guard store.canControl else { throw TimerIntentError.watchOnly }
         store.resumeTimer()
         await store.lastPublish?.value
         guard let url = store.timerShareURL else { throw TimerIntentError.noTimer }
@@ -70,6 +75,7 @@ struct CancelTimerIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        guard TimerStore.shared.canControl else { throw TimerIntentError.watchOnly }
         TimerStore.shared.cancelTimer()
         await TimerStore.shared.lastPublish?.value
         return .result()

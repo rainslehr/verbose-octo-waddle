@@ -66,11 +66,22 @@ struct TimerScreen: View {
                         .frame(maxWidth: 380)
                         .aspectRatio(1, contentMode: .fit)
 
-                        if !active {
-                            setup
+                        if store.canControl {
+                            if !active {
+                                setup
+                            }
+                            controls(finished: finished)
+                        } else if finished {
+                            Button("Done") { store.dismissFinished() }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.large)
+                        } else if !active {
+                            Text("No timer right now. When a parent starts one, it shows up here.")
+                                .font(.title3)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: 420)
                         }
-
-                        controls(finished: finished)
 
                         if store.familyCode == nil {
                             Text("Only on this device. Set up your family in the Family tab to share timers.")
@@ -241,16 +252,43 @@ struct FamilyScreen: View {
                     Text("Shown to your family, as in \"Mom started Bath time\".")
                 }
 
-                if let code = store.familyCode {
-                    Section("Family code") {
+                if store.familyCode != nil && store.isViewer {
+                    Section {
+                        Label("You can see the family's timers and get their alerts.", systemImage: "eye.fill")
+                    } header: {
+                        Text("Watching")
+                    }
+                } else if let code = store.familyCode {
+                    Section {
                         Text(code)
                             .font(.system(size: 44, weight: .bold, design: .monospaced))
                             .frame(maxWidth: .infinity)
                             .textSelection(.enabled)
-                        ShareLink(item: "Join our Family Timer: open the app, go to Family, and enter the code \(code)") {
-                            Label("Send the code to family", systemImage: "square.and.arrow.up")
+                        ShareLink(item: "Join our Family Timer as a parent: open the app, go to Family, and enter the code \(code)") {
+                            Label("Send to a parent", systemImage: "square.and.arrow.up")
+                        }
+                    } header: {
+                        Text("Parent code")
+                    } footer: {
+                        Text("Can start, pause and stop timers. Only give this to grown-ups.")
+                    }
+                    if !store.viewerCode.isEmpty {
+                        Section {
+                            Text(store.viewerCode)
+                                .font(.system(size: 44, weight: .bold, design: .monospaced))
+                                .frame(maxWidth: .infinity)
+                                .textSelection(.enabled)
+                            ShareLink(item: "Join our Family Timer: open the app, go to Family, and enter the code \(store.viewerCode)") {
+                                Label("Send to a kid", systemImage: "square.and.arrow.up")
+                            }
+                        } header: {
+                            Text("Watch-only code")
+                        } footer: {
+                            Text("Sees every timer and gets every alert, but can't change anything.")
                         }
                     }
+                }
+                if store.familyCode != nil {
                     Section {
                         Button("Leave this family", role: .destructive) { confirmLeave = true }
                     } footer: {

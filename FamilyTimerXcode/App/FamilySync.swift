@@ -4,10 +4,12 @@ import Foundation
 /// Saves and loads the family's timer in iCloud.
 ///
 /// Each family has one record in the app's public iCloud database, named "family-<CODE>".
-/// Only people who have the app and know the family code can find it. Nothing is sent
+/// A second, small record named "viewer-<WATCH-ONLY CODE>" points kids' devices to it.
+/// Only people who have the app and know a code can find them. Nothing is sent
 /// anywhere except Apple's iCloud.
 enum FamilySync {
     static let recordType = "FamilyTimer"
+    static let viewerRecordType = "FamilyViewer"
 
     static var database: CKDatabase { CKContainer.default().publicCloudDatabase }
 
@@ -16,9 +18,10 @@ enum FamilySync {
     }
 
     /// Overwrites the family's timer with this one.
-    static func save(_ timer: TimerState, code: String, message: String) async throws {
+    static func save(_ timer: TimerState, code: String, viewerCode: String, message: String) async throws {
         let record = CKRecord(recordType: recordType, recordID: recordID(for: code))
         record["familyCode"] = code as NSString
+        record["viewerCode"] = viewerCode as NSString
         record["timerID"] = timer.id as NSString
         record["label"] = timer.label as NSString
         record["duration"] = NSNumber(value: timer.duration)
@@ -34,11 +37,32 @@ enum FamilySync {
         }
     }
 
-    /// The family's current timer, or nil if there is no family with this code.
-    static func fetch(code: String) async throws -> TimerState? {
+    /// The family's current timer and watch-only code, or nil if there is no family with this code.
+    static func fetch(code: String) async throws -> (timer: TimerState, viewerCode: String)? {
         do {
             let record = try await database.record(for: recordID(for: code))
-            return timer(from: record)
+            return (timer(from: record), record["viewerCode"] as? String ?? "")
+        } catch let error as CKError where error.code == .unknownItem {
+            return nil
+        }
+    }
+
+    /// Creates the record that lets a watch-only code find the family.
+    static func saveViewer(viewerCode: String, familyCode: String) async throws {
+        let record = CKRecord(recordType: viewerRecordType,
+                              recordID: CKRecord.ID(recordName: "viewer-\(viewerCode)"))
+        record["familyCode"] = familyCode as NSString
+        let result = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+        if case .failure(let error) = result.saveResults[record.recordID] {
+            throw error
+        }
+    }
+
+    /// The family code a watch-only code belongs to, or nil if there isn't one.
+    static func familyCode(forViewerCode viewerCode: String) async throws -> String? {
+        do {
+            let record = try await database.record(for: CKRecord.ID(recordName: "viewer-\(viewerCode)"))
+            return record["familyCode"] as? String
         } catch let error as CKError where error.code == .unknownItem {
             return nil
         }

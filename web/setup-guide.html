@@ -110,13 +110,13 @@ footer{padding-block:28px 60px;color:var(--soft);font-size:15px}
       'Go to <a href="https://icloud.developer.apple.com">icloud.developer.apple.com</a> and sign in with the developer account. Open <b>CloudKit Database</b> and choose your container, e.g. <code>iCloud.com.lehrfamily.FamilyTimer</code>. Make sure <b>Development</b> is selected.',
       'Click <b>Indexes</b> (under Schema). Choose the <b>FamilyTimer</b> record type, click <b>Add Basic Index</b>, pick the field <code>familyCode</code> with type <b>Queryable</b>, and click <b>Save Changes</b>.',
       'Click <b>Security Roles</b>, choose <b>Authenticated</b>, find <b>FamilyTimer</b> and tick <b>Write</b> (so everyone can change timers someone else created). Click <b>Save</b>.',
-      'Back on your iPhone, tap <b>Create a family</b> again. You should now see a six-character <b>family code</b>.'
+      'Back on your iPhone, tap <b>Create a family</b> again. You should now see two six-character codes: a <b>Parent code</b> and a <b>Watch-only code</b>.'
     ],
-    note: 'Don\'t see a FamilyTimer record type? Tap Create a family once on the phone first. That\'s what makes iCloud create it.' },
+    note: 'Don\'t see a FamilyTimer record type? Tap Create a family once on the phone first. That\'s what makes iCloud create it. You may also see a <b>FamilyViewer</b> record type. It needs no changes.' },
     { t: 'Add Dad\'s and Quinlan\'s iPhones', who: 'Same as Part 6, one phone at a time.', s: [
       'Plug in Dad\'s iPhone, pick it next to the scheme, press <b>▶</b>. Turn on Developer Mode if asked.',
-      'On Dad\'s phone: allow notifications, open <b>Family</b>, type <code>Dad</code>, enter the family code and tap <b>Join</b>.',
-      'Repeat for Quinlan\'s iPhone with the name <code>Quinlan</code>.'
+      'On Dad\'s phone: allow notifications, open <b>Family</b>, type <code>Dad</code>, enter the <b>Parent code</b> and tap <b>Join</b>.',
+      'Repeat for Quinlan\'s iPhone with the name <code>Quinlan</code>, but enter the <b>Watch-only code</b>. His Timer tab will say "No timer right now" instead of showing Start buttons.'
     ]},
     { t: 'Turn on the watches', who: 'Each watch shows the countdown from its paired iPhone.', s: [
       'On each iPhone, open <b>Settings → Family Timer</b> and make sure <b>Live Activities</b> and <b>Notifications</b> are on.',
@@ -126,6 +126,7 @@ footer{padding-block:28px 60px;color:var(--soft);font-size:15px}
       'On Dad\'s phone, start a <b>2 minute</b> timer called <code>Leave for school</code>.',
       'Your phone, Quinlan\'s phone and both of your watches should get an alert: "Dad started Leave for school · 2 min".',
       'Open the app once on each phone. The countdown appears on the Lock Screen, and turning the watch\'s Digital Crown shows the car picture with the countdown over it.',
+      'Check Quinlan\'s phone: he sees the countdown but no Pause or Cancel buttons.',
       'Wait for zero. Every phone and watch should say <b>Time\'s up!</b>'
     ],
     note: '<b>Good to know:</b> the Lock Screen and watch countdown only appears on a phone after the app has been opened once for that timer. That\'s an iOS rule. The start and "Time\'s up!" alerts still come through. Don\'t swipe the app away in the app switcher, because iOS then stops waking it for updates. Apps installed from Xcode keep working for a year. After that, plug each phone in and press ▶ again.' }

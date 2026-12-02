@@ -36,6 +36,14 @@ final class TimerStore: ObservableObject {
     @Published private(set) var familyCode: String? {
         didSet { UserDefaults.standard.set(familyCode, forKey: "familyCode") }
     }
+    /// The watch-only code to give kids. Known on parents' devices only.
+    @Published private(set) var viewerCode: String {
+        didSet { UserDefaults.standard.set(viewerCode, forKey: "viewerCode") }
+    }
+    /// True on a device that joined with the watch-only code: it can see timers but not change them.
+    @Published private(set) var isViewer: Bool {
+        didSet { UserDefaults.standard.set(isViewer, forKey: "isViewer") }
+    }
     @Published var myName: String {
         didSet { UserDefaults.standard.set(myName, forKey: "myName") }
     }
@@ -51,6 +59,8 @@ final class TimerStore: ObservableObject {
         timer = Self.load("timer") ?? TimerState()
         stopwatch = Self.load("stopwatch") ?? StopwatchState()
         familyCode = UserDefaults.standard.string(forKey: "familyCode")
+        viewerCode = UserDefaults.standard.string(forKey: "viewerCode") ?? ""
+        isViewer = UserDefaults.standard.bool(forKey: "isViewer")
         myName = UserDefaults.standard.string(forKey: "myName") ?? ""
     }
 
@@ -58,6 +68,9 @@ final class TimerStore: ObservableObject {
         let name = myName.trimmingCharacters(in: .whitespacesAndNewlines)
         return name.isEmpty ? "Someone" : name
     }
+
+    /// Whether this device may start, pause, resume or stop the family timer.
+    var canControl: Bool { !isViewer }
 
     // MARK: Timer state
 
@@ -82,6 +95,7 @@ final class TimerStore: ObservableObject {
     // MARK: Timer actions (shared with the family)
 
     func startTimer(duration: TimeInterval, label: String) {
+        guard canControl else { return }
         let clean = label.trimmingCharacters(in: .whitespacesAndNewlines)
         let length = max(1, duration)
         timer = TimerState(
@@ -98,7 +112,7 @@ final class TimerStore: ObservableObject {
     }
 
     func pauseTimer() {
-        guard let end = timer.endDate, end > .now else { return }
+        guard canControl, let end = timer.endDate, end > .now else { return }
         var next = timer
         next.pausedRemaining = end.timeIntervalSinceNow
         next.endDate = nil
@@ -108,7 +122,7 @@ final class TimerStore: ObservableObject {
     }
 
     func resumeTimer() {
-        guard let remaining = timer.pausedRemaining else { return }
+        guard canControl, let remaining = timer.pausedRemaining else { return }
         var next = timer
         next.endDate = Date.now.addingTimeInterval(remaining)
         next.pausedRemaining = nil
@@ -118,7 +132,7 @@ final class TimerStore: ObservableObject {
     }
 
     func cancelTimer() {
-        guard timerIsActive else { return }
+        guard canControl, timerIsActive else { return }
         var next = timer
         next.endDate = nil
         next.pausedRemaining = nil
@@ -139,11 +153,12 @@ final class TimerStore: ObservableObject {
     /// Updates this device's alerts and Live Activity, then sends the change to the family.
     private func timerChanged(message: String) {
         applyLocally()
-        guard let code = familyCode else { return }
+        guard let code = familyCode, canControl else { return }
         let snapshot = timer
+        let viewer = viewerCode
         lastPublish = Task {
             do {
-                try await FamilySync.save(snapshot, code: code, message: message)
+                try await FamilySync.save(snapshot, code: code, viewerCode: viewer, message: message)
                 syncStatus = "Shared with your family"
             } catch {
                 syncStatus = "Couldn't share with your family: \(error.localizedDescription)"
@@ -162,8 +177,12 @@ final class TimerStore: ObservableObject {
     func refreshFromCloud() async {
         guard let code = familyCode else { return }
         do {
-            if let remote = try await FamilySync.fetch(code: code), remote.changedAt > timer.changedAt {
-                timer = remote
+            let remote = try await FamilySync.fetch(code: code)
+            if !isViewer, let remoteViewerCode = remote?.viewerCode, !remoteViewerCode.isEmpty {
+                viewerCode = remoteViewerCode
+            }
+            if let remote, remote.timer.changedAt > timer.changedAt {
+                timer = remote.timer
                 applyLocally()
             } else {
                 // Make sure the Live Activity exists now that the app is open.
@@ -183,18 +202,22 @@ final class TimerStore: ObservableObject {
 
     // MARK: Family
 
-    /// Makes a new family code. Share it with your family so they can join.
+    /// Makes a new family with a parent code and a watch-only code.
     func createFamily() async {
         isWorking = true
         defer { isWorking = false }
         let code = Self.makeCode()
+        let watchOnly = Self.makeCode()
         var start = timer
         start.changedAt = .now
         do {
-            try await FamilySync.save(start, code: code, message: "\(who) created the family timer")
+            try await FamilySync.save(start, code: code, viewerCode: watchOnly, message: "\(who) created the family timer")
+            try await FamilySync.saveViewer(viewerCode: watchOnly, familyCode: code)
             try await FamilySync.subscribe(code: code)
             timer = start
             familyCode = code
+            viewerCode = watchOnly
+            isViewer = false
             requestNotificationPermission()
             syncStatus = "Family created. Share the code with your family."
         } catch {
@@ -208,16 +231,29 @@ final class TimerStore: ObservableObject {
         isWorking = true
         defer { isWorking = false }
         do {
-            guard let remote = try await FamilySync.fetch(code: code) else {
+            // A parent code finds the family directly. A watch-only code points to it.
+            var familyCode = code
+            var joiningAsViewer = false
+            var found = try await FamilySync.fetch(code: code)
+            if found == nil, let parentCode = try await FamilySync.familyCode(forViewerCode: code) {
+                familyCode = parentCode
+                joiningAsViewer = true
+                found = try await FamilySync.fetch(code: parentCode)
+            }
+            guard let family = found else {
                 syncStatus = "No family found with the code \(code). Check it and try again."
                 return
             }
-            try await FamilySync.subscribe(code: code)
-            familyCode = code
-            timer = remote
+            try await FamilySync.subscribe(code: familyCode)
+            self.familyCode = familyCode
+            isViewer = joiningAsViewer
+            viewerCode = joiningAsViewer ? "" : family.viewerCode
+            timer = family.timer
             applyLocally()
             requestNotificationPermission()
-            syncStatus = "You joined the family timer."
+            syncStatus = joiningAsViewer
+                ? "You joined the family timer. You'll see every timer and get its alerts."
+                : "You joined the family timer as a parent."
         } catch {
             syncStatus = "Couldn't join: \(error.localizedDescription)"
         }
@@ -226,6 +262,8 @@ final class TimerStore: ObservableObject {
     func leaveFamily() {
         guard let code = familyCode else { return }
         familyCode = nil
+        viewerCode = ""
+        isViewer = false
         syncStatus = ""
         Task { await FamilySync.unsubscribe(code: code) }
     }
