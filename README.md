@@ -36,3 +36,9 @@ A shareable countdown timer and stopwatch for iPad and iPhone, built as a Swift 
 
 Folders: `App/` (app target only), `Widget/` (widget extension only), `Shared/` (both targets).
 Step-by-step setup: `web/setup-guide.html`.
+
+## This family's IDs
+
+- Bundle identifier: `com.lehrfamily.FamilyTimer`
+- iCloud container: `iCloud.com.lehrfamily.FamilyTimer`
+- Widget extension bundle identifier (Xcode fills it in): `com.lehrfamily.FamilyTimer.FamilyTimerWidget`
